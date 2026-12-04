@@ -17,6 +17,11 @@ on:
         type: boolean
         default: false
   pull_request:
+    # 드라이런도 외부 API·Claude 구독을 쓴다. 파이프라인이 바뀐 PR에서만 돈다.
+    paths:
+      - 'pipeline/**'
+      - 'rules/**'
+      - '.github/workflows/**'
 
 permissions:
   contents: write
@@ -52,15 +57,20 @@ jobs:
           WORK_LAT: ${{ secrets.WORK_LAT }}
           WORK_LON: ${{ secrets.WORK_LON }}
           KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
+          # 입력값은 env 로 받아 셸에 직접 끼워 넣지 않는다
+          IN_FORCE: ${{ inputs.force }}
+          IN_RUN: ${{ inputs.run }}
         run: |
-          ARGS=""
+          ARGS=()
           if [ "$DRY" = "true" ]; then
-            ARGS="--docs ../work/docs-dry --force"
+            ARGS+=(--docs ../work/docs-dry --force)
           else
-            [ "${{ inputs.force }}" = "true" ] && ARGS="--force"
-            [ -n "${{ inputs.run }}" ] && ARGS="$ARGS --run ${{ inputs.run }}"
+            if [ "$IN_FORCE" = "true" ]; then ARGS+=(--force); fi
+            case "$IN_RUN" in
+              am|pm|auto) ARGS+=(--run "$IN_RUN") ;;
+            esac
           fi
-          python -m bri prepare $ARGS
+          python -m bri prepare "${ARGS[@]}"
 
       # 지수 산출은 Claude 구독(OAuth 토큰)으로 실행한다. API 크레딧을 쓰지 않는다.
       # 실패해도 finalize가 규칙 기준 점수로 게시한다(source: rule).
@@ -78,6 +88,18 @@ jobs:
             pipeline/prompt.md 를 Read 도구로 읽고 그대로 따르라.
             입력은 work/claude_input.json, 출력은 work/claude_output.json 이다.
             파일을 쓴 뒤에는 아무것도 하지 마라. git 명령이나 커밋은 하지 마라.
+
+      # Claude 는 work/claude_output.json 하나만 써야 한다. 그 밖의 변경은 되돌린다.
+      - name: Guard Claude writes
+        if: steps.prep.outputs.skip == 'false'
+        run: |
+          CHANGED=$(git status --porcelain --untracked-files=all | grep -v ' work/' || true)
+          if [ -n "$CHANGED" ]; then
+            echo "::warning::Claude 단계가 work/ 밖을 바꿔 되돌림"
+            echo "$CHANGED"
+            git checkout -- .
+            git clean -fd -e work
+          fi
 
       - name: Finalize (validate + floors + publish)
         if: steps.prep.outputs.skip == 'false'
@@ -99,7 +121,8 @@ jobs:
           if git diff --staged --quiet; then
             echo "no changes to commit"
           else
-            RUN=$(python -c "import json;print(json.load(open('docs/latest.json'))['run'])")
-            git commit -m "index: $(TZ=Asia/Seoul date +%F) ${RUN}"
-            git push
+            LABEL=$(python -c "import json;d=json.load(open('docs/latest.json'));print(d['slots'][-1]['date'], d['run'])")
+            git commit -m "index: ${LABEL}"
+            # 다른 커밋과 겹치면 한 번 rebase 후 다시 push 한다
+            git push || { git pull --rebase origin "${GITHUB_REF_NAME}" && git push; }
           fi
