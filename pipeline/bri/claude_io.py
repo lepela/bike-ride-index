@@ -1,5 +1,7 @@
 """Claude 입력 파일 작성과 출력 검증. 입력에는 좌표를 넣지 않는다."""
 
+from .engine import reference_score
+
 CONFIDENCE = ("높음", "보통", "낮음")
 SLOT_KEYS = {"id", "score", "confidence", "summary", "reasons", "deviation_reason"}
 
@@ -13,6 +15,7 @@ def build_claude_input(date: str, run: str, slots: list[dict], rules: dict) -> d
             "id": s["id"],
             "time": s["time"],
             "rule_score": ev["rule_score"],
+            "reference_score": reference_score(ev),
             "ice_risk": ev["ice_risk"],
             "confidence": ev["confidence"],
             "floor_cap": ev["floor_cap"],
@@ -36,7 +39,7 @@ def _valid_slot(s: object, rule_scores: dict[str, int], max_dev: int) -> bool:
     if not isinstance(s["summary"], str) or not 1 <= len(s["summary"].strip()) or len(s["summary"]) > 60:
         return False
     reasons = s["reasons"]
-    if not isinstance(reasons, list) or not 1 <= len(reasons) <= 4 or not all(isinstance(r, str) for r in reasons):
+    if not isinstance(reasons, list) or not 1 <= len(reasons) <= 4 or not all(isinstance(r, str) and r.strip() for r in reasons):
         return False
     dev = s["deviation_reason"]
     if dev is not None and not isinstance(dev, str):

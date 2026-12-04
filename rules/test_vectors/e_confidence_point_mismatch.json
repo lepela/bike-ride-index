@@ -1,0 +1,342 @@
+{
+ "name": "e_confidence_point_mismatch",
+ "points": {
+  "home": {
+   "ecmwf_ifs025": {
+    "temp": [
+     5,
+     5
+    ],
+    "apparent": [
+     3,
+     3
+    ],
+    "dewpoint": [
+     0,
+     0
+    ],
+    "precip": [
+     0,
+     0
+    ],
+    "snowfall": [
+     0.3,
+     0.3
+    ],
+    "gust": [
+     5,
+     5
+    ],
+    "surface_temp": [
+     6,
+     6
+    ],
+    "pty": [
+     null,
+     null
+    ],
+    "past24_precip": 0,
+    "past48_snowfall": 0
+   },
+   "gfs_seamless": {
+    "temp": [
+     5,
+     5
+    ],
+    "apparent": [
+     3,
+     3
+    ],
+    "dewpoint": [
+     0,
+     0
+    ],
+    "precip": [
+     0,
+     0
+    ],
+    "snowfall": [
+     0.3,
+     0.3
+    ],
+    "gust": [
+     5,
+     5
+    ],
+    "surface_temp": [
+     6,
+     6
+    ],
+    "pty": [
+     null,
+     null
+    ],
+    "past24_precip": 0,
+    "past48_snowfall": 0
+   },
+   "icon_seamless": {
+    "temp": [
+     5,
+     5
+    ],
+    "apparent": [
+     3,
+     3
+    ],
+    "dewpoint": [
+     0,
+     0
+    ],
+    "precip": [
+     0,
+     0
+    ],
+    "snowfall": [
+     0.3,
+     0.3
+    ],
+    "gust": [
+     5,
+     5
+    ],
+    "surface_temp": [
+     6,
+     6
+    ],
+    "pty": [
+     null,
+     null
+    ],
+    "past24_precip": 0,
+    "past48_snowfall": 0
+   },
+   "jma_seamless": {
+    "temp": [
+     5,
+     5
+    ],
+    "apparent": [
+     3,
+     3
+    ],
+    "dewpoint": [
+     0,
+     0
+    ],
+    "precip": [
+     0,
+     0
+    ],
+    "snowfall": [
+     0.3,
+     0.3
+    ],
+    "gust": [
+     5,
+     5
+    ],
+    "surface_temp": [
+     6,
+     6
+    ],
+    "pty": [
+     null,
+     null
+    ],
+    "past24_precip": 0,
+    "past48_snowfall": 0
+   },
+   "kma_vilage": {
+    "temp": [
+     5,
+     5
+    ],
+    "apparent": [
+     null,
+     null
+    ],
+    "dewpoint": [
+     null,
+     null
+    ],
+    "precip": [
+     0,
+     0
+    ],
+    "snowfall": [
+     0,
+     0
+    ],
+    "gust": [
+     null,
+     null
+    ],
+    "surface_temp": [
+     null,
+     null
+    ],
+    "pty": [
+     0,
+     0
+    ],
+    "past24_precip": null,
+    "past48_snowfall": null
+   }
+  },
+  "work": {
+   "ecmwf_ifs025": {
+    "temp": [
+     5,
+     5
+    ],
+    "apparent": [
+     3,
+     3
+    ],
+    "dewpoint": [
+     0,
+     0
+    ],
+    "precip": [
+     0,
+     0
+    ],
+    "snowfall": [
+     0,
+     0
+    ],
+    "gust": [
+     5,
+     5
+    ],
+    "surface_temp": [
+     6,
+     6
+    ],
+    "pty": [
+     null,
+     null
+    ],
+    "past24_precip": 0,
+    "past48_snowfall": 0
+   },
+   "gfs_seamless": {
+    "temp": [
+     5,
+     5
+    ],
+    "apparent": [
+     3,
+     3
+    ],
+    "dewpoint": [
+     0,
+     0
+    ],
+    "precip": [
+     0,
+     0
+    ],
+    "snowfall": [
+     0,
+     0
+    ],
+    "gust": [
+     5,
+     5
+    ],
+    "surface_temp": [
+     6,
+     6
+    ],
+    "pty": [
+     null,
+     null
+    ],
+    "past24_precip": 0,
+    "past48_snowfall": 0
+   },
+   "icon_seamless": {
+    "temp": [
+     5,
+     5
+    ],
+    "apparent": [
+     3,
+     3
+    ],
+    "dewpoint": [
+     0,
+     0
+    ],
+    "precip": [
+     0,
+     0
+    ],
+    "snowfall": [
+     0,
+     0
+    ],
+    "gust": [
+     5,
+     5
+    ],
+    "surface_temp": [
+     6,
+     6
+    ],
+    "pty": [
+     null,
+     null
+    ],
+    "past24_precip": 0,
+    "past48_snowfall": 0
+   },
+   "jma_seamless": {
+    "temp": [
+     5,
+     5
+    ],
+    "apparent": [
+     3,
+     3
+    ],
+    "dewpoint": [
+     0,
+     0
+    ],
+    "precip": [
+     0,
+     0
+    ],
+    "snowfall": [
+     0,
+     0
+    ],
+    "gust": [
+     5,
+     5
+    ],
+    "surface_temp": [
+     6,
+     6
+    ],
+    "pty": [
+     null,
+     null
+    ],
+    "past24_precip": 0,
+    "past48_snowfall": 0
+   }
+  }
+ },
+ "expected": {
+  "ice_risk": "없음",
+  "rule_score": 40,
+  "confidence": "낮음",
+  "floor_cap": 39,
+  "floor_label": "snow",
+  "final_score": 39,
+  "grade": "타지 않음"
+ }
+}

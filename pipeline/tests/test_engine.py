@@ -13,7 +13,7 @@ class TestEngine(unittest.TestCase):
     def test_vectors(self):
         rules = load_rules()
         paths = sorted(VEC.glob("*.json"))
-        self.assertEqual(len(paths), 4)
+        self.assertEqual(len(paths), 5)
         for p in paths:
             with self.subTest(p.name):
                 v = json.loads(p.read_text(encoding="utf-8"))

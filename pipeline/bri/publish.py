@@ -62,7 +62,7 @@ def rule_summary(ev: dict) -> str:
     f = ev["features"]
     parts = []
     pm = f.get("precip_median")
-    parts.append("강수 없음" if not pm else f"강수 {pm:.1f}mm/h")
+    parts.append("강수 없음" if pm is None or pm < 0.05 else f"강수 {pm:.1f}mm/h")
     if f.get("snow_models"):
         parts.append(f"적설 예보 모델 {f['snow_models']}개")
     parts.append(f"결빙 {ev['ice_risk']}")

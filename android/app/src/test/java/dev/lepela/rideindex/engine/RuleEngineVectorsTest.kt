@@ -36,7 +36,7 @@ class RuleEngineVectorsTest {
     fun vectorsMatchPython() {
         val dir = File(javaClass.classLoader!!.getResource("test_vectors")!!.toURI())
         val files = dir.listFiles { f -> f.extension == "json" }!!.sortedBy { it.name }
-        assertEquals(4, files.size)
+        assertEquals(5, files.size)
         for (f in files) {
             val v = json.decodeFromString(Vector.serializer(), f.readText())
             val r = RuleEngine.evaluateSlot(v.points, rules)

@@ -10,6 +10,7 @@ from .series import ModelSeries, past_sum, window
 
 WINDOW_VARS = ("temp", "apparent", "dewpoint", "precip", "snowfall", "gust", "surface_temp", "pty")
 ICE_ORDER = {"없음": 0, "낮음": 1, "높음": 2}
+CONFIDENCE_ORDER = {"높음": 0, "보통": 1, "낮음": 2}
 
 
 def _vals(xs):
@@ -183,11 +184,14 @@ def evaluate_slot(points: dict[str, dict[str, dict]], rules: dict) -> dict:
         combined = _combine(combined, pf)
     ice = max(ices.values(), key=lambda x: ICE_ORDER[x])
     cap, label = _floor(combined, ice, rules)
+    # 신뢰도는 지점마다 따로 판정해 나쁜 쪽을 쓴다. 합친 값으로 판정하면 두 지점의
+    # 모델 수가 다를 때(예: 한 지점만 기상청 조회 성공) 불일치를 놓친다.
+    confidence = max((_confidence(pf) for pf in fs), key=lambda c: CONFIDENCE_ORDER[c])
     return {
         "features": combined,
         "ice_risk": ice,
         "rule_score": _rule_score(combined, ice, rules),
-        "confidence": _confidence(combined),
+        "confidence": confidence,
         "floor_cap": cap,
         "floor_label": label,
     }
@@ -197,6 +201,11 @@ def apply_floor(score: int, floor_cap: int | None, floor_label: str | None) -> t
     if floor_cap is not None and score > floor_cap:
         return floor_cap, floor_label
     return score, None
+
+
+def reference_score(ev: dict) -> int:
+    """하한을 적용한 기준 점수. Claude 점수와의 편차는 이 값과 비교한다."""
+    return apply_floor(ev["rule_score"], ev["floor_cap"], ev["floor_label"])[0]
 
 
 def grade(score: int, rules: dict) -> str:

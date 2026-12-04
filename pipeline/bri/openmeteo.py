@@ -64,10 +64,19 @@ def fetch_point(lat: float, lon: float, models: list[str], timeout: int = 30) ->
             with urllib.request.urlopen(url, timeout=timeout) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
             if "hourly" not in body:
-                raise OpenMeteoError(f"응답에 hourly 없음: {body.get('reason', '')}")
+                # reason 원문에는 요청 좌표가 들어갈 수 있다. 공개 Actions 로그에 남기지 않는다.
+                raise OpenMeteoError("응답에 hourly 없음")
             return parse_response(body, models)
         except Exception as e:  # 네트워크·파싱 오류 모두 1회 재시도
             last_err = e
             if attempt == 0:
                 time.sleep(5)
-    raise OpenMeteoError(str(last_err))
+    raise OpenMeteoError(_safe_error(last_err))
+
+
+def _safe_error(e: Exception | None) -> str:
+    """예외 종류와 HTTP 코드만 남긴다(URL·응답 원문 제외)."""
+    if isinstance(e, OpenMeteoError):
+        return str(e)
+    code = getattr(e, "code", None)
+    return f"{type(e).__name__}" + (f" HTTP {code}" if code else "")

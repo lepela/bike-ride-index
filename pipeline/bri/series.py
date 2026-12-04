@@ -31,3 +31,8 @@ def past_sum(series: ModelSeries, var: str, before: datetime, hours: int) -> flo
     if not picked:
         return None
     return float(sum(picked))
+
+
+def window_hours(series: ModelSeries, start: datetime, end: datetime) -> list[str]:
+    """start <= t <= end 인 시각을 "HH:MM" 으로. window() 의 값과 같은 순서다."""
+    return [t.strftime("%H:%M") for t in series.times if start <= t <= end]

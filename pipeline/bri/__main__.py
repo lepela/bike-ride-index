@@ -14,8 +14,9 @@ from pathlib import Path
 
 from . import kma, openmeteo, publish
 from .claude_io import build_claude_input, validate_claude_output
-from .engine import build_model_windows, evaluate_slot
+from .engine import build_model_windows, evaluate_slot, reference_score
 from .rules import DEFAULT_RULES_PATH, REPO_ROOT, load_rules
+from .series import window_hours
 
 HOURLY_VARS = ("temp", "precip", "snowfall", "pty")
 
@@ -32,16 +33,11 @@ def _write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
 
 
-def _hourly(windows: dict, start: datetime, end: datetime) -> dict:
-    hours = []
-    t = start
-    while t <= end:
-        hours.append(t.strftime("%H:%M"))
-        t += timedelta(hours=1)
-    out = {}
-    for model, w in windows.items():
-        out[model] = {"hours": hours[:len(w["temp"])], **{v: w[v] for v in HOURLY_VARS}}
-    return out
+def _hourly(series: list, windows: dict, start: datetime, end: datetime) -> dict:
+    """모델별 시간표. 라벨은 창 안의 실제 시각에서 만든다(발표 시각에 따라 시작이 늦은 출처가 있다)."""
+    hours = {s.model: window_hours(s, start, end) for s in series}
+    return {model: {"hours": hours.get(model, []), **{v: w[v] for v in HOURLY_VARS}}
+            for model, w in windows.items()}
 
 
 def _coords() -> dict[str, tuple[float, float]]:
@@ -83,7 +79,7 @@ def cmd_prepare(args) -> int:
 
     models_used = []
     for name in rules["openmeteo_models"] + [rules["kma_model_name"]]:
-        if all(any(m.model == name for m in ss) for ss in series.values()):
+        if any(any(m.model == name for m in ss) for ss in series.values()):  # 계산에 쓰인 모델
             models_used.append(name)
 
     state_slots, input_slots = [], []
@@ -94,7 +90,7 @@ def cmd_prepare(args) -> int:
             start, end = publish.window_bounds(date, a, b)
             windows = build_model_windows(series[point], start, end)
             points[point] = windows
-            hourly[point] = _hourly(windows, start, end)
+            hourly[point] = _hourly(series[point], windows, start, end)
         ev = evaluate_slot(points, rules)
         n = ev["features"]["n_models"] or 0
         if n < rules["min_models"]:
@@ -129,7 +125,7 @@ def cmd_finalize(args) -> int:
         return 1
 
     ids = [s["id"] for s in state["slots"]]
-    rule_scores = {s["id"]: s["eval"]["rule_score"] for s in state["slots"]}
+    rule_scores = {s["id"]: reference_score(s["eval"]) for s in state["slots"]}
     claude = validate_claude_output(_read_json(work / "claude_output.json"), ids, rule_scores, rules)
     source = "claude" if claude else "rule"
 
