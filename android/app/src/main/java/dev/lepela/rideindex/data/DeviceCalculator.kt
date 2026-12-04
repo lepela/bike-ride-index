@@ -8,6 +8,7 @@ import dev.lepela.rideindex.engine.SlotEval
 import dev.lepela.rideindex.engine.ModelSeries
 import dev.lepela.rideindex.engine.buildModelWindows
 import dev.lepela.rideindex.engine.windowBounds
+import dev.lepela.rideindex.engine.windowHours
 import dev.lepela.rideindex.model.ModelHours
 import dev.lepela.rideindex.model.PrecipRange
 import dev.lepela.rideindex.model.Published
@@ -16,7 +17,6 @@ import dev.lepela.rideindex.model.SlotWeather
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 /**
@@ -25,7 +25,6 @@ import kotlin.math.roundToInt
  */
 object DeviceCalculator {
     private val KST = ZoneId.of("Asia/Seoul")
-    private val HHMM = DateTimeFormatter.ofPattern("HH:mm")
 
     /** 두 지점의 Open-Meteo 를 받아 계산한다. 실패하면 null. */
     suspend fun fetchAndCompute(today: LocalDate, home: LatLon, work: LatLon, rules: Rules): Published? {
@@ -44,10 +43,10 @@ object DeviceCalculator {
                 val (start, end) = windowBounds(today, range.first, range.second)
                 val windows = buildModelWindows(series[point].orEmpty(), start, end)
                 points[point] = windows
-                val hours = generateSequence(start) { it.plusHours(1) }.takeWhile { !it.isAfter(end) }
-                    .map { it.format(HHMM) }.toList()
-                hourly[point] = windows.mapValues { (_, w) ->
-                    ModelHours(hours.take(w.temp.size), w.temp, w.precip, w.snowfall, w.pty)
+                // 라벨은 창 안의 실제 시각에서 만든다(발표 시각에 따라 시작이 늦은 출처가 있다).
+                val hoursByModel = series[point].orEmpty().associate { it.model to windowHours(it, start, end) }
+                hourly[point] = windows.mapValues { (model, w) ->
+                    ModelHours(hoursByModel[model].orEmpty(), w.temp, w.precip, w.snowfall, w.pty)
                 }
             }
             val ev = RuleEngine.evaluateSlot(points, rules)
@@ -94,7 +93,7 @@ object DeviceCalculator {
         val f = ev.features
         val parts = mutableListOf<String>()
         val pm = f.precipMedian
-        parts += if (pm == null || pm == 0.0) "강수 없음" else String.format(java.util.Locale.US, "강수 %.1fmm/h", pm)
+        parts += if (pm == null || pm < 0.05) "강수 없음" else String.format(java.util.Locale.US, "강수 %.1fmm/h", pm)
         if (f.snowModels > 0) parts += "적설 예보 모델 ${f.snowModels}개"
         parts += "결빙 ${ev.iceRisk}"
         (f.apparentC ?: f.tempC)?.let { parts += String.format(java.util.Locale.US, "체감 %.0f°C", it) }

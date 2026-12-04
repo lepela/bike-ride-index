@@ -51,3 +51,8 @@ fun windowBounds(date: LocalDate, startHhmm: String, endHhmm: String): Pair<Loca
     val (eh, em) = endHhmm.split(":").map { it.toInt() }
     return date.atTime(sh, 0) to date.atStartOfDay().plusHours((eh + if (em > 0) 1 else 0).toLong())
 }
+
+/** start <= t <= end 인 시각을 "HH:mm" 으로. window() 의 값과 같은 순서다(pipeline/bri/series.py window_hours). */
+fun windowHours(s: ModelSeries, start: LocalDateTime, end: LocalDateTime): List<String> =
+    s.times.filter { !it.isBefore(start) && !it.isAfter(end) }
+        .map { String.format(java.util.Locale.US, "%02d:%02d", it.hour, it.minute) }

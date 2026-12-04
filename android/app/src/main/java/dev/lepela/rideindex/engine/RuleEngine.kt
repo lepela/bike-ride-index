@@ -49,6 +49,7 @@ data class SlotEval(
  */
 object RuleEngine {
     private val iceOrder = mapOf("없음" to 0, "낮음" to 1, "높음" to 2)
+    private val confidenceOrder = mapOf("높음" to 0, "보통" to 1, "낮음" to 2)
 
     private fun List<Double?>.vals() = filterNotNull()
     private fun List<Double?>.minOrNullValue() = vals().minOrNull()
@@ -188,7 +189,9 @@ object RuleEngine {
         val ice = feats.map { iceRisk(it, rules) }.maxBy { iceOrder.getValue(it) }
         val combined = feats.reduce(::combine)
         val (cap, label) = floor(combined, ice, rules)
-        return SlotEval(combined, ice, ruleScore(combined, ice, rules), confidence(combined), cap, label)
+        // 신뢰도는 지점마다 판정해 나쁜 쪽을 쓴다(두 지점의 모델 수가 다를 때 불일치를 놓치지 않게).
+        val conf = feats.map(::confidence).maxBy { confidenceOrder.getValue(it) }
+        return SlotEval(combined, ice, ruleScore(combined, ice, rules), conf, cap, label)
     }
 
     fun applyFloor(score: Int, cap: Int?, label: String?): Pair<Int, String?> =

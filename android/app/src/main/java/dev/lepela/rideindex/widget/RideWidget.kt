@@ -62,7 +62,7 @@ class RideWidget : GlanceAppWidget() {
         provideContent {
             val snap by store.snapshots.collectAsState(initial = initial)
             val display = DisplayResolver.resolve(LocalDate.now(KST), snap.lastPublished, snap.lastDevice,
-                snap.lastPublished ?: snap.lastDevice)
+                DisplayResolver.newest(snap.lastPublished, snap.lastDevice))
             Content(display, LocalTime.now(KST))
         }
     }

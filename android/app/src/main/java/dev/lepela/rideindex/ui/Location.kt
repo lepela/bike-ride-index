@@ -26,3 +26,6 @@ fun secretsText(home: LatLon?, work: LatLon?): String = buildList {
     home?.let { add("HOME_LAT=${formatCoord(it.lat)}"); add("HOME_LON=${formatCoord(it.lon)}") }
     work?.let { add("WORK_LAT=${formatCoord(it.lat)}"); add("WORK_LON=${formatCoord(it.lon)}") }
 }.joinToString("\n")
+
+/** 복사 안내 문구. 실제로 복사한 줄 수를 말한다. */
+fun copiedMessage(text: String): String = "좌표 ${text.lines().count { it.isNotBlank() }}줄을 복사했습니다."

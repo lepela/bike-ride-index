@@ -35,6 +35,25 @@ object DisplayResolver {
 
     private fun Published.slot(id: String) = slots.firstOrNull { it.id == id }
 
+    private fun instant(p: Published) =
+        runCatching { java.time.OffsetDateTime.parse(p.generatedAt).toInstant() }.getOrNull()
+
+    /** 두 값 중 generatedAt 이 더 최근인 것. 시각을 읽을 수 없으면 있는 쪽, 둘 다 있으면 a. */
+    fun newest(a: Published?, b: Published?): Published? {
+        if (a == null) return b
+        if (b == null) return a
+        val ia = instant(a) ?: return a
+        val ib = instant(b) ?: return a
+        return if (ib.isAfter(ia)) b else a
+    }
+
+    private fun later(cur: String?, next: String): String {
+        if (cur == null) return next
+        val c = runCatching { java.time.OffsetDateTime.parse(cur).toInstant() }.getOrNull() ?: return cur
+        val n = runCatching { java.time.OffsetDateTime.parse(next).toInstant() }.getOrNull() ?: return cur
+        return if (n.isAfter(c)) next else cur
+    }
+
     fun resolve(today: LocalDate, published: Published?, device: Published?, lastKnown: Published?): WidgetDisplay {
         val day = today.toString()
         var updatedAt: String? = null
@@ -44,15 +63,15 @@ object DisplayResolver {
             val old = lastKnown?.slot(id)
             when {
                 fresh != null -> {
-                    updatedAt = updatedAt ?: published.generatedAt
+                    updatedAt = later(updatedAt, published.generatedAt)
                     DisplaySlot(id, time, fresh.score, fresh.grade, fresh.summary, origin(published.source), false, fresh)
                 }
                 dev != null -> {
-                    updatedAt = updatedAt ?: device.generatedAt
+                    updatedAt = later(updatedAt, device.generatedAt)
                     DisplaySlot(id, time, dev.score, dev.grade, dev.summary, Origin.DEVICE, false, dev)
                 }
                 old != null -> {
-                    updatedAt = updatedAt ?: lastKnown.generatedAt
+                    updatedAt = later(updatedAt, lastKnown.generatedAt)
                     DisplaySlot(id, time, old.score, old.grade, old.summary, origin(lastKnown.source), true, old)
                 }
                 else -> DisplaySlot(id, time, null, null, "", Origin.NONE, false)

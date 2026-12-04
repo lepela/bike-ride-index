@@ -68,8 +68,8 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
 
     fun request(target: Target) {
         pending = target
-        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
+        val granted = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
         if (granted) register(target) else launcher.launch(
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         )
@@ -101,7 +101,7 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
         val text = secretsText(s?.home, s?.work)
         OutlinedButton(enabled = text.isNotEmpty(), onClick = {
             copy(context, text)
-            message = "좌표 네 줄을 복사했습니다."
+            message = copiedMessage(text)
         }) { Text("GitHub Secrets용 좌표 복사") }
         Text("복사한 값은 GitHub 저장소 Secrets의 HOME_LAT·HOME_LON·WORK_LAT·WORK_LON에 넣습니다.",
             style = MaterialTheme.typography.bodySmall)

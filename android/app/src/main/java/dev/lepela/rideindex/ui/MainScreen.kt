@@ -52,7 +52,7 @@ fun MainScreen(store: SettingsStore, modifier: Modifier = Modifier) {
             return@Column
         }
         val d = DisplayResolver.resolve(LocalDate.now(ZoneId.of("Asia/Seoul")), s.lastPublished, s.lastDevice,
-            s.lastPublished ?: s.lastDevice)
+            DisplayResolver.newest(s.lastPublished, s.lastDevice))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("갱신: ${d.updatedAt ?: "없음"}", style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f))
