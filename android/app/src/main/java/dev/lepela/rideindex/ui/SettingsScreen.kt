@@ -7,6 +7,15 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import dev.lepela.rideindex.ui.theme.Road
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,38 +84,87 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
         )
     }
 
+    val s = snap
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("게시 주소", style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(value = url, onValueChange = { url = it }, singleLine = true,
-            modifier = Modifier.fillMaxWidth())
-        Button(onClick = { scope.launch { store.setPagesUrl(url); message = "게시 주소를 저장했습니다." } }) {
-            Text("주소 저장")
+        Text("설정", style = MaterialTheme.typography.headlineSmall)
+
+        Section("집과 회사", "버튼을 누른 곳의 위치를 이 기기에만 저장합니다. 게시값이 없을 때 이 두 곳으로 직접 계산합니다.") {
+            PlaceRow("집", s?.home) { request(Target.HOME) }
+            PlaceRow("회사", s?.work) { request(Target.WORK) }
+            val text = secretsText(s?.home, s?.work)
+            OutlinedButton(
+                enabled = text.isNotEmpty(),
+                onClick = { copy(context, text); message = copiedMessage(text) },
+                border = BorderStroke(1.dp, Road.Line),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("GitHub Secrets에 넣을 좌표 복사", color = if (text.isNotEmpty()) Road.Text else Road.Muted) }
+            Text("복사한 줄은 저장소 Secrets의 HOME_LAT, HOME_LON, WORK_LAT, WORK_LON에 넣습니다.",
+                color = Road.Muted, fontSize = 12.sp)
         }
 
-        Text("집·회사 등록", style = MaterialTheme.typography.titleMedium)
-        Text("버튼을 누르면 지금 위치를 이 기기에만 저장합니다. 게시값이 없을 때 이 좌표로 기기에서 계산합니다.",
-            style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { request(Target.HOME) }) { Text("지금 위치를 집으로 등록") }
+        Section("홈 화면 위젯", "출근·퇴근 점수를 홈 화면에 둡니다. 탭하면 새로 받습니다.") {
+            Button(
+                onClick = { message = if (pinWidget(context)) "추가 확인 창을 열었습니다." else "이 홈 화면은 앱에서 위젯 추가를 지원하지 않습니다. 홈 화면을 길게 눌러 위젯에서 「주행 지수」를 고릅니다." },
+                colors = ButtonDefaults.buttonColors(containerColor = Road.SurfaceHigh, contentColor = Road.Text),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("홈 화면에 위젯 추가") }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { request(Target.WORK) }) { Text("지금 위치를 회사로 등록") }
+
+        Section("게시 주소", "GitHub Pages 주소입니다. 바꿀 일이 없으면 그대로 둡니다.") {
+            OutlinedTextField(
+                value = url, onValueChange = { url = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Road.Lane, unfocusedBorderColor = Road.Line, cursorColor = Road.Lane,
+                ),
+            )
+            Button(
+                onClick = { scope.launch { store.setPagesUrl(url); message = "게시 주소를 저장했습니다." } },
+                colors = ButtonDefaults.buttonColors(containerColor = Road.SurfaceHigh, contentColor = Road.Text),
+            ) { Text("주소 저장") }
         }
-        val s = snap
-        Text("집: ${s?.home?.let { "${formatCoord(it.lat)}, ${formatCoord(it.lon)}" } ?: "미등록"}")
-        Text("회사: ${s?.work?.let { "${formatCoord(it.lat)}, ${formatCoord(it.lon)}" } ?: "미등록"}")
-        val text = secretsText(s?.home, s?.work)
-        OutlinedButton(enabled = text.isNotEmpty(), onClick = {
-            copy(context, text)
-            message = copiedMessage(text)
-        }) { Text("GitHub Secrets용 좌표 복사") }
-        Text("복사한 값은 GitHub 저장소 Secrets의 HOME_LAT·HOME_LON·WORK_LAT·WORK_LON에 넣습니다.",
-            style = MaterialTheme.typography.bodySmall)
-        if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.primary)
+
+        if (message.isNotEmpty()) Text(message, color = Road.Lane)
     }
+}
+
+@Composable
+private fun Section(title: String, note: String, content: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(Road.Surface, RoundedCornerShape(20.dp)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(note, color = Road.Muted, fontSize = 13.sp)
+        content()
+    }
+}
+
+@Composable
+private fun PlaceRow(label: String, p: LatLon?, onRegister: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text(label, fontWeight = FontWeight.SemiBold)
+            Text(
+                p?.let { "${formatCoord(it.lat)}, ${formatCoord(it.lon)}" } ?: "등록 안 됨",
+                color = if (p == null) Road.Muted else Road.Text, fontSize = 13.sp,
+            )
+        }
+        Button(
+            onClick = onRegister,
+            colors = ButtonDefaults.buttonColors(containerColor = Road.Lane, contentColor = Road.Asphalt),
+        ) { Text(if (p == null) "지금 위치로 등록" else "지금 위치로 바꾸기", fontWeight = FontWeight.SemiBold) }
+    }
+}
+
+/** 런처가 지원하면 위젯 추가 확인 창을 연다. */
+private fun pinWidget(context: Context): Boolean {
+    val mgr = context.getSystemService(android.appwidget.AppWidgetManager::class.java) ?: return false
+    if (!mgr.isRequestPinAppWidgetSupported) return false
+    val provider = android.content.ComponentName(context, dev.lepela.rideindex.widget.RideWidgetReceiver::class.java)
+    return mgr.requestPinAppWidget(provider, null, null)
 }
 
 private fun copy(context: Context, text: String) {

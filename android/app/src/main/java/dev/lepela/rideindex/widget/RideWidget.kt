@@ -19,6 +19,7 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -36,23 +37,24 @@ import dev.lepela.rideindex.display.DisplayResolver
 import dev.lepela.rideindex.display.DisplaySlot
 import dev.lepela.rideindex.display.Origin
 import dev.lepela.rideindex.display.WidgetDisplay
+import dev.lepela.rideindex.ui.clockOf
+import dev.lepela.rideindex.ui.isPassed
+import dev.lepela.rideindex.ui.laneDashes
+import dev.lepela.rideindex.ui.theme.Road
+import dev.lepela.rideindex.ui.theme.gradeColor
 import dev.lepela.rideindex.work.RefreshScheduler
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.OffsetDateTime
 import java.time.ZoneId
 
 private val KST = ZoneId.of("Asia/Seoul")
 
-/** 등급 색(설계 5.4절): 좋음 초록, 주의 노랑, 비추천 주황, 타지 않음 빨강. */
-fun gradeColor(grade: String?): Color = when (grade) {
-    "좋음" -> Color(0xFF2E7D32)
-    "주의" -> Color(0xFFF9A825)
-    "비추천" -> Color(0xFFEF6C00)
-    "타지 않음" -> Color(0xFFC62828)
-    else -> Color(0xFF757575)
-}
+private fun c(color: Color) = ColorProvider(color)
 
+/**
+ * 홈 위젯. 출근과 퇴근을 나란히 두고, 점수는 숫자와 차선 점선 10칸으로 보여 준다.
+ * 지난 출퇴근은 흐리게, 지난 값(어제 값)은 아래 줄에 적는다. 탭하면 새로 받는다.
+ */
 class RideWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val store = SettingsStore(context)
@@ -70,54 +72,75 @@ class RideWidget : GlanceAppWidget() {
     @Composable
     private fun Content(d: WidgetDisplay, now: LocalTime) {
         Column(
-            modifier = GlanceModifier.fillMaxSize().background(Color(0xFFFAFAFA)).cornerRadius(16.dp)
-                .padding(12.dp).clickable(actionRunCallback<RefreshAction>()),
+            modifier = GlanceModifier.fillMaxSize().background(Road.Asphalt).cornerRadius(24.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp).clickable(actionRunCallback<RefreshAction>()),
         ) {
-            d.slots.forEach { s ->
-                val passed = s.id == "commute_in" && now.isAfter(LocalTime.of(8, 30))
-                SlotRow(s, dim = passed)
-                Spacer(GlanceModifier.height(6.dp))
+            Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+                d.slots.forEachIndexed { i, s ->
+                    if (i > 0) Spacer(GlanceModifier.width(14.dp))
+                    Slot(s, dim = isPassed(s.id, now), modifier = GlanceModifier.defaultWeight())
+                }
             }
-            Text(text = footer(d), style = TextStyle(fontSize = 11.sp, color = ColorProvider(Color(0xFF757575))))
+            Spacer(GlanceModifier.height(8.dp))
+            Text(footer(d), maxLines = 1, style = TextStyle(fontSize = 11.sp, color = c(Road.Muted)))
         }
     }
 
     @Composable
-    private fun SlotRow(s: DisplaySlot, dim: Boolean) {
-        val main = if (dim) Color(0xFF9E9E9E) else Color(0xFF212121)
-        val gradeC = if (dim) Color(0xFFBDBDBD) else gradeColor(s.grade)
+    private fun Slot(s: DisplaySlot, dim: Boolean, modifier: GlanceModifier) {
+        val gc = if (dim) Road.Line else gradeColor(s.grade)
+        val text = if (dim) Road.Muted else Road.Text
         val name = if (s.id == "commute_in") "출근" else "퇴근"
-        Column(modifier = GlanceModifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
-                Text("$name ${s.time}", style = TextStyle(fontSize = 14.sp, color = ColorProvider(main)))
-                Spacer(GlanceModifier.width(10.dp))
+        Column(modifier = modifier) {
+            Text(
+                if (dim) "$name ${s.time} 지남" else "$name ${s.time}",
+                style = TextStyle(fontSize = 12.sp, color = c(Road.Muted)),
+            )
+            Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     s.score?.toString() ?: "--",
-                    style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ColorProvider(gradeC)),
+                    style = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, color = c(if (dim) Road.Muted else text)),
                 )
-                Spacer(GlanceModifier.width(8.dp))
-                Text(s.grade ?: "", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                    color = ColorProvider(gradeC)))
+                Spacer(GlanceModifier.width(6.dp))
+                Text(
+                    s.grade ?: "",
+                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = c(gc)),
+                    modifier = GlanceModifier.padding(bottom = 6.dp),
+                )
             }
+            LaneDashes(s.score, gc)
+            Spacer(GlanceModifier.height(6.dp))
             if (s.summary.isNotBlank()) {
-                Text(s.summary, maxLines = 1, style = TextStyle(fontSize = 12.sp, color = ColorProvider(main)))
+                Text(s.summary, maxLines = 2, style = TextStyle(fontSize = 11.sp, color = c(text)))
+            }
+        }
+    }
+
+    /** 차선 점선 10칸. 점수 10점마다 한 칸을 등급색으로 칠한다. */
+    @Composable
+    private fun LaneDashes(score: Int?, color: Color) {
+        val filled = laneDashes(score)
+        // Glance Row 는 자식을 10개까지만 둘 수 있다. 칸 사이 간격은 Spacer 대신 바깥 Box 의 여백으로 준다.
+        Row(modifier = GlanceModifier.fillMaxWidth()) {
+            for (i in 0 until 10) {
+                Box(modifier = GlanceModifier.defaultWeight().padding(end = if (i < 9) 3.dp else 0.dp)) {
+                    Box(
+                        modifier = GlanceModifier.fillMaxWidth().height(4.dp).cornerRadius(2.dp)
+                            .background(if (i < filled) color else Road.SurfaceHigh),
+                    ) {}
+                }
             }
         }
     }
 
     private fun footer(d: WidgetDisplay): String {
-        val time = d.updatedAt?.let {
-            runCatching { OffsetDateTime.parse(it).atZoneSameInstant(KST).toLocalTime().toString().take(5) }.getOrNull()
-        }
+        val time = clockOf(d.updatedAt)
         val origins = d.slots.filter { it.origin != Origin.NONE }.map { it.origin.label }.distinct()
-        val stale = d.slots.any { it.stale }
-        val parts = buildList {
-            if (stale) add("어제 값")
-            if (time != null) add("$time 갱신")
-            if (origins.isNotEmpty()) add(origins.joinToString("·")) else add(Origin.NONE.label)
-            add("탭하면 갱신")
+        return when {
+            time == null -> "받은 값 없음, 탭하면 새로 받습니다"
+            d.slots.any { it.stale } -> "지난 값($time), 탭하면 새로 받습니다"
+            else -> "$time ${origins.joinToString("와 ")} 판단, 탭하면 새로 받습니다"
         }
-        return parts.joinToString(" · ")
     }
 }
 
