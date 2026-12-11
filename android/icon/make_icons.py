@@ -1,7 +1,8 @@
 """앱 아이콘 생성기. 원본(source.webp)에서 헬멧 쓴 캐릭터 얼굴을 잘라 적응형 아이콘 앞면을 만든다.
 
 실행: python -I android/icon/make_icons.py   (저장소 루트에서)
-결과: android/app/src/main/res/mipmap-*/ic_launcher_foreground.png, ic_launcher_monochrome.png
+결과: android/app/src/main/res/mipmap-*/ic_launcher_foreground.png, ic_launcher_monochrome.png,
+      android/app/src/main/res/drawable-nodpi/widget_rider.png
       android/app/src/main/res/values/ic_launcher_background.xml
 생성물이므로 PNG 를 손으로 고치지 않는다. 구도를 바꾸려면 CROP 을 고치고 다시 실행한다.
 """
@@ -64,7 +65,22 @@ def monochrome(fg: Image.Image) -> Image.Image:
     return mono
 
 
+RIDER = HERE / "rider-cutout.webp"  # 배경을 지운 라이더 그림(사용자 제공)
+RIDER_HEIGHT_PX = 300  # 위젯에 약 72dp 로 그린다(xxxhdpi 4배 ≈ 288px)
+
+
+def widget_rider() -> None:
+    """위젯 오른쪽 아래에 올릴 라이더 그림: 투명 여백을 잘라 내고 높이를 줄인다."""
+    im = Image.open(RIDER).convert("RGBA")
+    im = im.crop(im.getchannel("A").getbbox())
+    w = round(im.size[0] * RIDER_HEIGHT_PX / im.size[1])
+    out = RES / "drawable-nodpi"
+    out.mkdir(parents=True, exist_ok=True)
+    im.resize((w, RIDER_HEIGHT_PX), Image.LANCZOS).save(out / "widget_rider.png", optimize=True)
+
+
 def main() -> None:
+    widget_rider()
     art = Image.open(SOURCE).convert("RGB").crop(CROP)
     for name, scale in DENSITIES.items():
         d = RES / f"mipmap-{name}"
