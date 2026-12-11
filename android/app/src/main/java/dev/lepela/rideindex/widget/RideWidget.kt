@@ -4,11 +4,18 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.LocalSize
+import androidx.glance.layout.ContentScale
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -56,6 +63,9 @@ private fun c(color: Color) = ColorProvider(color)
  * 지난 출퇴근은 흐리게, 지난 값(어제 값)은 아래 줄에 적는다. 탭하면 새로 받는다.
  */
 class RideWidget : GlanceAppWidget() {
+    // 글로우 배경을 위젯 실제 크기에 맞춰 그리려면 정확한 크기가 필요하다
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val store = SettingsStore(context)
         val initial = store.snapshot()
@@ -65,14 +75,35 @@ class RideWidget : GlanceAppWidget() {
             val snap by store.snapshots.collectAsState(initial = initial)
             val display = DisplayResolver.resolve(LocalDate.now(KST), snap.lastPublished, snap.lastDevice,
                 DisplayResolver.newest(snap.lastPublished, snap.lastDevice))
-            Content(display, LocalTime.now(KST))
+            val glow = if (snap.rgbEnabled) glowPhase(snap.refreshedAt ?: System.currentTimeMillis()) else null
+            Content(display, LocalTime.now(KST), glow)
         }
     }
 
     @Composable
-    private fun Content(d: WidgetDisplay, now: LocalTime) {
+    private fun Content(d: WidgetDisplay, now: LocalTime, glowPhase: Float?) {
+        val size = LocalSize.current
+        val density = LocalContext.current.resources.displayMetrics.density
+        // RGB 테두리 글로우 배경. 위젯은 계속 움직일 수 없으므로 갱신될 때마다 색상환이 조금씩 돈다.
+        val bg = glowPhase?.let { p ->
+            remember(size, p) {
+                renderGlowBackground((size.width.value * density).toInt().coerceAtLeast(1),
+                    (size.height.value * density).toInt().coerceAtLeast(1), density, p)
+            }
+        }
+        Box(modifier = GlanceModifier.fillMaxSize().cornerRadius(24.dp)) {
+            if (bg != null) {
+                Image(ImageProvider(bg), contentDescription = null, modifier = GlanceModifier.fillMaxSize(),
+                    contentScale = ContentScale.FillBounds)
+            }
+            Body(d, now, if (bg == null) GlanceModifier.background(Road.Asphalt) else GlanceModifier)
+        }
+    }
+
+    @Composable
+    private fun Body(d: WidgetDisplay, now: LocalTime, bgModifier: GlanceModifier) {
         Column(
-            modifier = GlanceModifier.fillMaxSize().background(Road.Asphalt).cornerRadius(24.dp)
+            modifier = GlanceModifier.fillMaxSize().then(bgModifier).cornerRadius(24.dp)
                 .padding(horizontal = 16.dp, vertical = 14.dp).clickable(actionRunCallback<RefreshAction>()),
         ) {
             Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
