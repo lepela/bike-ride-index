@@ -94,24 +94,25 @@ class RideWidget : GlanceAppWidget() {
         Column(modifier = modifier) {
             Text(
                 if (dim) "$name ${s.time} 지남" else "$name ${s.time}",
-                style = TextStyle(fontSize = 12.sp, color = c(Road.Muted)),
+                style = TextStyle(fontSize = 13.sp, color = c(Road.Muted)),
             )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     s.score?.toString() ?: "--",
-                    style = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, color = c(if (dim) Road.Muted else text)),
+                    style = TextStyle(fontSize = 46.sp, fontWeight = FontWeight.Bold, color = c(if (dim) Road.Muted else text)),
                 )
                 Spacer(GlanceModifier.width(6.dp))
                 Text(
                     s.grade ?: "",
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = c(gc)),
-                    modifier = GlanceModifier.padding(bottom = 6.dp),
+                    style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c(gc)),
+                    modifier = GlanceModifier.padding(bottom = 9.dp),
                 )
             }
+            Spacer(GlanceModifier.height(2.dp))
             LaneDashes(s.score, gc)
-            Spacer(GlanceModifier.height(6.dp))
+            Spacer(GlanceModifier.height(10.dp))
             if (s.summary.isNotBlank()) {
-                Text(s.summary, maxLines = 2, style = TextStyle(fontSize = 11.sp, color = c(text)))
+                Text(s.summary, maxLines = 3, style = TextStyle(fontSize = 12.sp, color = c(text)))
             }
         }
     }
@@ -125,7 +126,7 @@ class RideWidget : GlanceAppWidget() {
             for (i in 0 until 10) {
                 Box(modifier = GlanceModifier.defaultWeight().padding(end = if (i < 9) 3.dp else 0.dp)) {
                     Box(
-                        modifier = GlanceModifier.fillMaxWidth().height(4.dp).cornerRadius(2.dp)
+                        modifier = GlanceModifier.fillMaxWidth().height(6.dp).cornerRadius(3.dp)
                             .background(if (i < filled) color else Road.SurfaceHigh),
                     ) {}
                 }
