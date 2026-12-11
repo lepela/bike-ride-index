@@ -40,6 +40,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import dev.lepela.rideindex.R
 import dev.lepela.rideindex.data.SettingsStore
 import dev.lepela.rideindex.display.DisplayResolver
 import dev.lepela.rideindex.display.DisplaySlot
@@ -102,6 +103,14 @@ class RideWidget : GlanceAppWidget() {
                     contentScale = ContentScale.FillBounds)
             }
             Body(d, now, if (bg == null) GlanceModifier.background(Road.Asphalt) else GlanceModifier)
+            // 라이더 캐릭터: 비어 있던 오른쪽 아래 자리에 둔다(탭은 위젯 전체 갱신과 같다)
+            Box(modifier = GlanceModifier.fillMaxSize().padding(end = 10.dp, bottom = 6.dp), contentAlignment = Alignment.BottomEnd) {
+                Image(
+                    ImageProvider(R.drawable.widget_rider), contentDescription = "바이크 타는 캐릭터",
+                    modifier = GlanceModifier.height(74.dp).width(97.dp).clickable(actionRunCallback<RefreshAction>()),
+                    contentScale = ContentScale.Fit,
+                )
+            }
         }
     }
 
