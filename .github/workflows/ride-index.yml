@@ -61,9 +61,11 @@ jobs:
           IN_FORCE: ${{ inputs.force }}
           IN_RUN: ${{ inputs.run }}
         run: |
-          ARGS=()
+          # state.json 원본은 Claude 가 쓸 수 있는 work/ 밖(RUNNER_TEMP)에 둔다
+          ARGS=(--state-dir "$RUNNER_TEMP/ride-state")
           if [ "$DRY" = "true" ]; then
-            ARGS+=(--docs ../work/docs-dry --force)
+            # Secrets 가 없는 PR(외부 저장소)은 실패 대신 건너뛴다
+            ARGS+=(--docs ../work/docs-dry --force --skip-if-no-secrets)
           else
             if [ "$IN_FORCE" = "true" ]; then ARGS+=(--force); fi
             case "$IN_RUN" in
@@ -106,10 +108,10 @@ jobs:
         working-directory: pipeline
         run: |
           if [ "$DRY" = "true" ]; then
-            python -m bri finalize --docs ../work/docs-dry
+            python -m bri finalize --docs ../work/docs-dry --state-dir "$RUNNER_TEMP/ride-state"
             { echo '```json'; cat ../work/docs-dry/latest.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           else
-            python -m bri finalize
+            python -m bri finalize --state-dir "$RUNNER_TEMP/ride-state"
           fi
 
       - name: Commit and push
