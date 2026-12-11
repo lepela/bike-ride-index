@@ -1,0 +1,130 @@
+name: ride-index
+
+on:
+  schedule:
+    # 평일 06:30 KST(am: 출근+퇴근), 평일 17:00 KST(pm: 퇴근 갱신)
+    - cron: '30 21 * * 0-4'
+    - cron: '0 8 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'am / pm / auto'
+        type: choice
+        options: [auto, am, pm]
+        default: auto
+      force:
+        description: '이미 게시됐거나 주말이어도 실행'
+        type: boolean
+        default: false
+  pull_request:
+    # 드라이런도 외부 API·Claude 구독을 쓴다. 파이프라인이 바뀐 PR에서만 돈다.
+    paths:
+      - 'pipeline/**'
+      - 'rules/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: write
+  id-token: write   # claude-code-action이 요구
+
+concurrency:
+  group: ride-index
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      DRY: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+        # 표준 라이브러리만 쓴다 - 설치할 의존성 없음
+
+      - name: Unit tests
+        working-directory: pipeline
+        run: python -m unittest discover -s tests
+
+      - name: Prepare (fetch + rule engine)
+        id: prep
+        working-directory: pipeline
+        env:
+          HOME_LAT: ${{ secrets.HOME_LAT }}
+          HOME_LON: ${{ secrets.HOME_LON }}
+          WORK_LAT: ${{ secrets.WORK_LAT }}
+          WORK_LON: ${{ secrets.WORK_LON }}
+          KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
+          # 입력값은 env 로 받아 셸에 직접 끼워 넣지 않는다
+          IN_FORCE: ${{ inputs.force }}
+          IN_RUN: ${{ inputs.run }}
+        run: |
+          # state.json 원본은 Claude 가 쓸 수 있는 work/ 밖(RUNNER_TEMP)에 둔다
+          ARGS=(--state-dir "$RUNNER_TEMP/ride-state")
+          if [ "$DRY" = "true" ]; then
+            # Secrets 가 없는 PR(외부 저장소)은 실패 대신 건너뛴다
+            ARGS+=(--docs ../work/docs-dry --force --skip-if-no-secrets)
+          else
+            if [ "$IN_FORCE" = "true" ]; then ARGS+=(--force); fi
+            case "$IN_RUN" in
+              am|pm|auto) ARGS+=(--run "$IN_RUN") ;;
+            esac
+          fi
+          python -m bri prepare "${ARGS[@]}"
+
+      # 지수 산출은 Claude 구독(OAuth 토큰)으로 실행한다. API 크레딧을 쓰지 않는다.
+      # 실패해도 finalize가 규칙 기준 점수로 게시한다(source: rule).
+      - name: Claude scores
+        if: steps.prep.outputs.skip == 'false'
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: |
+            --allowedTools "Read,Write,Glob,Grep,TodoWrite"
+            --max-turns 15
+          prompt: |
+            pipeline/prompt.md 를 Read 도구로 읽고 그대로 따르라.
+            입력은 work/claude_input.json, 출력은 work/claude_output.json 이다.
+            파일을 쓴 뒤에는 아무것도 하지 마라. git 명령이나 커밋은 하지 마라.
+
+      # Claude 는 work/claude_output.json 하나만 써야 한다. 그 밖의 변경은 되돌린다.
+      - name: Guard Claude writes
+        if: steps.prep.outputs.skip == 'false'
+        run: |
+          CHANGED=$(git status --porcelain --untracked-files=all | grep -v ' work/' || true)
+          if [ -n "$CHANGED" ]; then
+            echo "::warning::Claude 단계가 work/ 밖을 바꿔 되돌림"
+            echo "$CHANGED"
+            git checkout -- .
+            git clean -fd -e work
+          fi
+
+      - name: Finalize (validate + floors + publish)
+        if: steps.prep.outputs.skip == 'false'
+        working-directory: pipeline
+        run: |
+          if [ "$DRY" = "true" ]; then
+            python -m bri finalize --docs ../work/docs-dry --state-dir "$RUNNER_TEMP/ride-state"
+            { echo '```json'; cat ../work/docs-dry/latest.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            python -m bri finalize --state-dir "$RUNNER_TEMP/ride-state"
+          fi
+
+      - name: Commit and push
+        if: steps.prep.outputs.skip == 'false' && github.event_name != 'pull_request'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/latest.json docs/rules.json docs/history
+          if git diff --staged --quiet; then
+            echo "no changes to commit"
+          else
+            LABEL=$(python -c "import json;d=json.load(open('docs/latest.json'));print(d['slots'][-1]['date'], d['run'])")
+            git commit -m "index: ${LABEL}"
+            # 다른 커밋과 겹치면 한 번 rebase 후 다시 push 한다
+            git push || { git pull --rebase origin "${GITHUB_REF_NAME}" && git push; }
+          fi
