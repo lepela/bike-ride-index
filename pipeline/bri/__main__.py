@@ -40,12 +40,13 @@ def _hourly(series: list, windows: dict, start: datetime, end: datetime) -> dict
             for model, w in windows.items()}
 
 
-def _coords() -> dict[str, tuple[float, float]]:
+def _coords() -> dict[str, tuple[float, float]] | None:
+    """좌표 환경변수 4개. 하나라도 없거나 숫자가 아니면 None(값은 출력하지 않는다)."""
     try:
         return {"home": (float(os.environ["HOME_LAT"]), float(os.environ["HOME_LON"])),
                 "work": (float(os.environ["WORK_LAT"]), float(os.environ["WORK_LON"]))}
-    except (KeyError, ValueError) as e:
-        raise SystemExit(f"좌표 환경변수가 없거나 잘못됨: {e.__class__.__name__}")
+    except (KeyError, ValueError):
+        return None
 
 
 def cmd_prepare(args) -> int:
@@ -62,6 +63,13 @@ def cmd_prepare(args) -> int:
         return 0
 
     coords = _coords()
+    if coords is None:
+        if args.skip_if_no_secrets:
+            print("건너뜀: 좌표 Secrets 없음(외부 저장소 PR 등)")
+            _gh_output("skip", "true")
+            return 0
+        print("좌표 환경변수가 없거나 잘못됨", file=sys.stderr)
+        return 2
     key = os.environ.get("KMA_SERVICE_KEY", "")
     series = {}
     for point, (lat, lon) in coords.items():
@@ -102,7 +110,10 @@ def cmd_prepare(args) -> int:
 
     work.mkdir(parents=True, exist_ok=True)
     (work / "claude_output.json").unlink(missing_ok=True)
-    _write_json(work / "state.json", {"date": date, "run": run, "models_used": models_used, "slots": state_slots})
+    state = {"date": date, "run": run, "models_used": models_used, "slots": state_slots}
+    _write_json(work / "state.json", state)
+    if args.state_dir:  # Claude 단계가 쓸 수 있는 작업 폴더 밖에 원본을 둔다
+        _write_json(Path(args.state_dir) / "state.json", state)
     _write_json(work / "claude_input.json", build_claude_input(date, run, input_slots, rules))
     print(f"준비 완료: {date} {run}, 모델 {len(models_used)}개, 슬롯 {len(state_slots)}개")
     _gh_output("skip", "false")
@@ -119,7 +130,7 @@ def _read_json(path: Path):
 def cmd_finalize(args) -> int:
     rules = load_rules()
     docs, work = Path(args.docs), Path(args.work)
-    state = _read_json(work / "state.json")
+    state = _read_json(Path(args.state_dir) / "state.json") if args.state_dir else _read_json(work / "state.json")
     if state is None:
         print("work/state.json 없음 — prepare가 건너뛰었거나 실패함", file=sys.stderr)
         return 1
@@ -162,9 +173,12 @@ def main(argv: list[str] | None = None) -> int:
     pp.add_argument("--docs", default=str(REPO_ROOT / "docs"))
     pp.add_argument("--run", choices=("am", "pm", "auto"), default=None)
     pp.add_argument("--force", action="store_true")
+    pp.add_argument("--state-dir", default=None, help="state.json 원본을 작업 폴더 밖에도 쓴다")
+    pp.add_argument("--skip-if-no-secrets", action="store_true", help="좌표가 없으면 실패 대신 건너뛴다")
     pf = sub.add_parser("finalize")
     pf.add_argument("--work", default=str(REPO_ROOT / "work"))
     pf.add_argument("--docs", default=str(REPO_ROOT / "docs"))
+    pf.add_argument("--state-dir", default=None, help="state.json 을 이 폴더에서 읽는다(prepare 와 같은 값)")
     args = p.parse_args(argv)
     return cmd_prepare(args) if args.cmd == "prepare" else cmd_finalize(args)
 

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .engine import apply_floor, grade
+from .engine import apply_floor, grade, reference_score
 
 KST = ZoneInfo("Asia/Seoul")
 SLOT_ORDER = ("commute_in", "commute_out")
@@ -84,7 +84,10 @@ def rule_reasons(ev: dict) -> list[str]:
 def final_slot(slot_id: str, date: str, time: str, ev: dict, claude: dict | None,
                weather_by_model: dict, rules: dict) -> dict:
     raw = claude["score"] if claude else ev["rule_score"]
-    score, floor_applied = apply_floor(raw, ev["floor_cap"], ev["floor_label"])
+    score, lowered = apply_floor(raw, ev["floor_cap"], ev["floor_label"])
+    # 하한이 규칙 점수나 Claude 점수를 실제로 눌렀으면 표시한다(Claude 가 하한에 맞춰 낸 경우 포함).
+    cap = ev["floor_cap"]
+    floor_applied = ev["floor_label"] if cap is not None and (lowered or ev["rule_score"] > cap) else None
     f = ev["features"]
     return {
         "id": slot_id,
@@ -96,7 +99,7 @@ def final_slot(slot_id: str, date: str, time: str, ev: dict, claude: dict | None
         "summary": claude["summary"] if claude else rule_summary(ev),
         "reasons": claude["reasons"] if claude else rule_reasons(ev),
         "deviation_reason": claude["deviation_reason"] if claude else None,
-        "rule_score": ev["rule_score"],
+        "rule_score": reference_score(ev),  # 하한을 적용한 기준 점수
         "floor_applied": floor_applied,
         "weather": {
             "temp_c": _round(f.get("temp_c")),

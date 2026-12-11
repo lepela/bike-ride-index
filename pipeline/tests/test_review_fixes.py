@@ -84,5 +84,26 @@ class TestSummaryMinor(unittest.TestCase):
         self.assertTrue(rule_summary(ev).startswith("강수 없음"))
 
 
+class TestRereviewPipeline(unittest.TestCase):
+    """agy 재리뷰 N-4·N-5."""
+
+    def test_final_slot_reports_floor_when_rule_exceeds_cap(self):
+        # N-5: Claude 가 하한에 맞춰 59점을 내도 하한 적용 사실과 하한 적용 기준 점수를 게시한다
+        from bri.publish import final_slot
+        ev = {"rule_score": 80, "floor_cap": 59, "floor_label": "ice", "ice_risk": "낮음", "confidence": "높음",
+              "features": {"precip_median": 0.0, "snow_models": 0, "apparent_c": 1.0}}
+        claude = dict(GOOD_SLOT)
+        claude.pop("id")
+        s = final_slot("commute_in", "2026-11-24", "08:30", ev, claude, {}, load_rules())
+        self.assertEqual((s["score"], s["rule_score"], s["floor_applied"]), (59, 59, "ice"))
+
+    def test_final_slot_no_floor_label_when_rule_under_cap(self):
+        from bri.publish import final_slot
+        ev = {"rule_score": 30, "floor_cap": 39, "floor_label": "snow", "ice_risk": "없음", "confidence": "낮음",
+              "features": {"precip_median": 0.0, "snow_models": 2, "apparent_c": -3.0}}
+        s = final_slot("commute_in", "2026-11-24", "08:30", ev, None, {}, load_rules())
+        self.assertEqual((s["score"], s["rule_score"], s["floor_applied"]), (30, 30, None))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -102,6 +102,29 @@ class TestCli(unittest.TestCase):
         self.assertFalse((self.work / "claude_input.json").exists())
         self.assertFalse((self.docs / "latest.json").exists())
 
+    def test_finalize_reads_state_from_state_dir(self):
+        # N-4: Claude 가 work/state.json 을 바꿔도 finalize 는 작업 폴더 밖 사본을 읽는다
+        state_dir = self.work.parent / "state"
+        with patch("bri.openmeteo.fetch_point", side_effect=om_series), \
+                patch("bri.kma.fetch_point", return_value=None):
+            self.assertEqual(self.prepare("--run", "am", "--state-dir", str(state_dir)), 0)
+        tampered = json.loads((self.work / "state.json").read_text(encoding="utf-8"))
+        for slot in tampered["slots"]:
+            slot["eval"]["floor_cap"] = None
+            slot["eval"]["rule_score"] = 100
+        (self.work / "state.json").write_text(json.dumps(tampered), encoding="utf-8")
+        rc = main(["finalize", "--work", str(self.work), "--docs", str(self.docs), "--state-dir", str(state_dir)])
+        self.assertEqual(rc, 0)
+        latest = json.loads((self.docs / "latest.json").read_text(encoding="utf-8"))
+        self.assertNotIn(100, [s["rule_score"] for s in latest["slots"]])
+
+    def test_prepare_skips_without_secrets_when_allowed(self):
+        # N-4: Secrets 가 없는 PR(외부 저장소)에서는 실패 대신 건너뛴다
+        with patch.dict(os.environ, {"HOME_LAT": "", "HOME_LON": "", "WORK_LAT": "", "WORK_LON": ""}):
+            rc = self.prepare("--run", "am", "--skip-if-no-secrets")
+        self.assertEqual(rc, 0)
+        self.assertTrue(self.out.read_text().strip().endswith("skip=true"))
+
     def test_second_prepare_skips(self):
         self.prepare_ok()
         self.finalize()

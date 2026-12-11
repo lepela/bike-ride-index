@@ -63,7 +63,7 @@ class TestPublish(unittest.TestCase):
     def test_final_slot_floor_overrides_claude(self):
         claude = {"score": 80, "confidence": "보통", "summary": "s", "reasons": ["r"], "deviation_reason": "x"}
         s = slot("commute_in", "2026-11-24", "c_ice_after_snow", claude)
-        self.assertEqual((s["score"], s["floor_applied"], s["grade"], s["rule_score"]), (39, "ice", "타지 않음", 40))
+        self.assertEqual((s["score"], s["floor_applied"], s["grade"], s["rule_score"]), (39, "ice", "타지 않음", 39))
         self.assertEqual(s["summary"], "s")
 
     def test_final_slot_without_claude_uses_rule(self):
