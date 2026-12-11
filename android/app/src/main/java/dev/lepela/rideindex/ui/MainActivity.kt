@@ -19,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,12 +49,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             RideTheme {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
-                Scaffold(
-                    containerColor = Road.Asphalt,
-                    bottomBar = { TabBar(tab) { tab = it } },
-                ) { inner ->
-                    val m = Modifier.padding(inner)
-                    if (tab == 0) MainScreen(store, m) else SettingsScreen(store, m)
+                val snap by store.snapshots.collectAsState(initial = null)
+                val rgb = snap?.rgbEnabled ?: true
+                UnderglowBackground(enabled = rgb) {
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        contentColor = Road.Text, // 투명 배경에서는 글자 기본색이 정해지지 않으므로 직접 지정
+                        bottomBar = { TabBar(tab) { tab = it } },
+                    ) { inner ->
+                        val m = Modifier.padding(inner)
+                        if (tab == 0) MainScreen(store, m, rgb) else SettingsScreen(store, m)
+                    }
                 }
             }
         }
@@ -63,7 +70,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Road.Asphalt).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(Road.Asphalt.copy(alpha = 0.82f)).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
         listOf("지수", "설정").forEachIndexed { i, label ->
             val on = i == selected
@@ -75,7 +82,7 @@ private fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                 Box(
                     Modifier.padding(top = 6.dp).width(28.dp).height(3.dp)
-                        .background(if (on) Road.Lane else Road.Asphalt, RoundedCornerShape(2.dp)),
+                        .background(if (on) Road.Lane else Color.Transparent, RoundedCornerShape(2.dp)),
                 )
             }
         }

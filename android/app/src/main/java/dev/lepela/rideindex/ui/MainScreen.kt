@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,12 +50,17 @@ private val KST = ZoneId.of("Asia/Seoul")
 private val POINT_LABEL = mapOf("home" to "집", "work" to "회사")
 
 @Composable
-fun MainScreen(store: SettingsStore, modifier: Modifier = Modifier) {
+fun MainScreen(store: SettingsStore, modifier: Modifier = Modifier, rgb: Boolean = true) {
+    val phase = rgbPhase(rgb)
     val snap by store.snapshots.collectAsState(initial = null)
     val context = LocalContext.current
     val s = snap
+    val scroll = rememberScrollState()
+    // 저장값을 처음 불러온 순간 맨 위에서 시작한다. 가끔 화면이 중간부터 열리는 현상이 있었고
+    // 원인을 하나로 특정하지 못해 첫 로드 때 위치를 명시적으로 맞춘다.
+    LaunchedEffect(s != null) { if (s != null) scroll.scrollTo(0) }
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (s == null) return@Column
@@ -71,7 +77,12 @@ fun MainScreen(store: SettingsStore, modifier: Modifier = Modifier) {
         }
         val now = LocalTime.now(KST)
         // 지난 출퇴근은 아래로(시각이 지나면 다가오는 쪽이 먼저 보이게)
-        d.slots.sortedBy { isPassed(it.id, now) }.forEach { SlotCard(it, passed = isPassed(it.id, now)) }
+        val ordered = d.slots.sortedBy { isPassed(it.id, now) }
+        ordered.forEachIndexed { i, slot ->
+            val passed = isPassed(slot.id, now)
+            // 다가오는 출퇴근 카드에만 RGB 띠를 두른다
+            SlotCard(slot, passed = passed, glow = Modifier.rgbBorder(phase, enabled = rgb && i == 0 && !passed))
+        }
     }
 }
 
@@ -103,13 +114,14 @@ private fun Notice(text: String, accent: Color) {
 }
 
 @Composable
-private fun SlotCard(s: DisplaySlot, passed: Boolean) {
+private fun SlotCard(s: DisplaySlot, passed: Boolean, glow: Modifier = Modifier) {
     val src = s.source
     var showModels by remember { mutableStateOf(false) }
     val name = if (s.id == "commute_in") "출근" else "퇴근"
     Column(
         Modifier.fillMaxWidth().alpha(if (passed) 0.55f else 1f)
-            .background(Road.Surface, RoundedCornerShape(20.dp)).padding(20.dp).animateContentSize(),
+            .background(Road.Surface.copy(alpha = 0.86f), RoundedCornerShape(20.dp)).then(glow)
+            .padding(20.dp).animateContentSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
