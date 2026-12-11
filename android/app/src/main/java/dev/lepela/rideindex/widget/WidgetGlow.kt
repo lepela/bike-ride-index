@@ -44,6 +44,21 @@ fun renderGlowBackground(widthPx: Int, heightPx: Int, density: Float, phase: Flo
     // 바탕
     c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Road.Asphalt.toArgb() })
 
+    // 배경 언더글로: 아래쪽에서 은은하게 번지는 빛 세 덩어리(앱 배경과 같은 구성, 글자 대비를 위해 옅게)
+    c.save()
+    c.clipPath(android.graphics.Path().apply { addRoundRect(rect, radius, radius, android.graphics.Path.Direction.CW) })
+    listOf(Triple(0f, 0.18f, 1.05f), Triple(120f, 0.82f, 1.0f), Triple(240f, 0.5f, 1.15f)).forEach { (off, fx, fy) ->
+        val hue = (phase * 360f + off) % 360f
+        val r = w * 0.55f
+        val shader = android.graphics.RadialGradient(
+            w * fx, h * fy, r,
+            intArrayOf(hsv(hue, 70), hsv(hue, 18), Color.TRANSPARENT), floatArrayOf(0f, 0.55f, 1f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+        c.drawCircle(w * fx, h * fy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader })
+    }
+    c.restore()
+
     val colors = ringHues(phase, 6).map { hsv(it) }.toIntArray()
     val sweep = SweepGradient(w / 2f, h / 2f, colors, null).apply {
         // 시작점을 위상만큼 돌려 첫 색이 매번 다른 자리에서 시작하게 한다
