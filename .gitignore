@@ -1,6 +1,6 @@
 __pycache__/
 *.pyc
-work/
+/work/
 .superpowers/
 android/.gradle/
 android/build/
