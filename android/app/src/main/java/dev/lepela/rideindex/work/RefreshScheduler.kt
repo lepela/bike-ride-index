@@ -29,6 +29,33 @@ object RefreshScheduler {
     private val KST: ZoneId = ZoneId.of("Asia/Seoul")
     val FIXED: List<LocalTime> = listOf(LocalTime.of(7, 2), LocalTime.of(17, 32))
     const val FIXED_TAG = "ride-index-fixed"
+    const val MANUAL_TAG = "ride-index-manual"
+    const val ONLINE_TAG = "ride-index-online"
+
+    /** 갱신 작업이 할 일. */
+    enum class Action {
+        /** 네트워크로 받아 온다. */
+        REFRESH,
+
+        /** 오프라인: 받지 않고, 연결되면 한 번 도는 작업을 건다. */
+        DEFER,
+
+        /** 연결 복구 작업이 다시 오프라인을 만남: WorkManager 재시도(자기 재예약은 KEEP 에 무시된다). */
+        RETRY,
+    }
+
+    /**
+     * 인터넷을 쓸 수 있는지. NET_CAPABILITY_VALIDATED 는 요구하지 않는다
+     * (VPN·구글 연결 확인을 막는 망에서도 실제 요청은 된다). 캡티브 포털만 제외한다.
+     */
+    fun usableInternet(hasInternet: Boolean, captivePortal: Boolean): Boolean = hasInternet && !captivePortal
+
+    /** 작업 태그와 온라인 여부로 할 일을 정한다. 사용자가 누른 갱신은 판정과 상관없이 시도한다. */
+    fun decide(tags: Set<String>, online: Boolean): Action = when {
+        online || MANUAL_TAG in tags -> Action.REFRESH
+        ONLINE_TAG in tags -> Action.RETRY
+        else -> Action.DEFER
+    }
     private const val PERIODIC = "refresh-periodic"
     private const val NOW = "refresh-now"
     private const val ONLINE = "refresh-online"
@@ -79,6 +106,7 @@ object RefreshScheduler {
     fun refreshWhenOnline(context: Context) {
         val req = OneTimeWorkRequestBuilder<RefreshWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .addTag(ONLINE_TAG)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(ONLINE, ExistingWorkPolicy.KEEP, req)
     }
@@ -88,7 +116,7 @@ object RefreshScheduler {
      * (Android 8~11 에서 getForegroundInfo 구현을 요구한다).
      */
     fun refreshNow(context: Context) {
-        val req = OneTimeWorkRequestBuilder<RefreshWorker>().build()
+        val req = OneTimeWorkRequestBuilder<RefreshWorker>().addTag(MANUAL_TAG).build()
         WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, req)
     }
 }
