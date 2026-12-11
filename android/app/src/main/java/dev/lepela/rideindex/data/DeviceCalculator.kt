@@ -51,9 +51,10 @@ object DeviceCalculator {
             }
             val ev = RuleEngine.evaluateSlot(points, rules)
             if (ev.features.nModels < rules.minModels) return null
-            slot(id, today.toString(), conf.time, ev, hourly, rules)
+            slotFrom(id, today.toString(), conf.time, ev, hourly, rules)
         }
-        val used = rules.openmeteoModels.filter { m -> series.values.all { list -> list.any { it.model == m } } }
+        // 한 지점이라도 계산에 쓰인 모델(pipeline/bri/__main__.py 와 같다)
+        val used = rules.openmeteoModels.filter { m -> series.values.any { list -> list.any { it.model == m } } }
         return Published(
             generatedAt = ZonedDateTime.now(KST).withNano(0).toOffsetDateTime().toString(),
             run = "device",
@@ -65,11 +66,14 @@ object DeviceCalculator {
 
     private fun Double?.r1(): Double? = this?.let { (it * 10).roundToInt() / 10.0 }
 
-    private fun slot(
+    /** 평가 결과를 게시 슬롯 형식으로. pipeline/bri/publish.py final_slot(Claude 없음)과 같다. */
+    fun slotFrom(
         id: String, date: String, time: String, ev: SlotEval,
         hourly: Map<String, Map<String, ModelHours>>, rules: Rules,
     ): PublishedSlot {
-        val (score, floorApplied) = RuleEngine.applyFloor(ev.ruleScore, ev.floorCap, ev.floorLabel)
+        val (score, lowered) = RuleEngine.applyFloor(ev.ruleScore, ev.floorCap, ev.floorLabel)
+        val cap = ev.floorCap
+        val floorApplied = if (cap != null && (lowered != null || ev.ruleScore > cap)) ev.floorLabel else null
         val f = ev.features
         return PublishedSlot(
             id = id, date = date, time = time, score = score,
@@ -77,7 +81,7 @@ object DeviceCalculator {
             confidence = ev.confidence,
             summary = summary(ev),
             reasons = listOf("기기에서 규칙으로 계산", "결빙 위험 ${ev.iceRisk}"),
-            ruleScore = ev.ruleScore,
+            ruleScore = score, // 하한을 적용한 기준 점수(Claude 없음이라 최종 점수와 같다)
             floorApplied = floorApplied,
             weather = SlotWeather(
                 tempC = f.tempC.r1(), apparentC = f.apparentC.r1(),

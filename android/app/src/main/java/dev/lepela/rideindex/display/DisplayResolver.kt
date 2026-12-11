@@ -38,20 +38,34 @@ object DisplayResolver {
     private fun instant(p: Published) =
         runCatching { java.time.OffsetDateTime.parse(p.generatedAt).toInstant() }.getOrNull()
 
-    /** 두 값 중 generatedAt 이 더 최근인 것. 시각을 읽을 수 없으면 있는 쪽, 둘 다 있으면 a. */
+    /** 두 값 중 generatedAt 이 더 최근인 것. 한쪽만 시각을 읽을 수 있으면 그쪽, 둘 다 못 읽으면 a. */
     fun newest(a: Published?, b: Published?): Published? {
         if (a == null) return b
         if (b == null) return a
-        val ia = instant(a) ?: return a
-        val ib = instant(b) ?: return a
-        return if (ib.isAfter(ia)) b else a
+        val ia = instant(a)
+        val ib = instant(b)
+        return when {
+            ia == null && ib == null -> a
+            ia == null -> b
+            ib == null -> a
+            ib.isAfter(ia) -> b
+            else -> a
+        }
     }
 
+    private fun parse(s: String) = runCatching { java.time.OffsetDateTime.parse(s).toInstant() }.getOrNull()
+
+    /** 더 최근 시각 문자열. 한쪽만 읽을 수 있으면 그쪽. */
     private fun later(cur: String?, next: String): String {
         if (cur == null) return next
-        val c = runCatching { java.time.OffsetDateTime.parse(cur).toInstant() }.getOrNull() ?: return cur
-        val n = runCatching { java.time.OffsetDateTime.parse(next).toInstant() }.getOrNull() ?: return cur
-        return if (n.isAfter(c)) next else cur
+        val c = parse(cur)
+        val n = parse(next)
+        return when {
+            c == null && n != null -> next
+            n == null -> cur
+            n.isAfter(c) -> next
+            else -> cur
+        }
     }
 
     fun resolve(today: LocalDate, published: Published?, device: Published?, lastKnown: Published?): WidgetDisplay {
