@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -45,6 +46,7 @@ import dev.lepela.rideindex.display.DisplaySlot
 import dev.lepela.rideindex.display.Origin
 import dev.lepela.rideindex.display.WidgetDisplay
 import dev.lepela.rideindex.ui.clockOf
+import dev.lepela.rideindex.ui.focusSlotId
 import dev.lepela.rideindex.ui.isPassed
 import dev.lepela.rideindex.ui.laneDashes
 import dev.lepela.rideindex.ui.theme.Road
@@ -85,10 +87,13 @@ class RideWidget : GlanceAppWidget() {
         val size = LocalSize.current
         val density = LocalContext.current.resources.displayMetrics.density
         // RGB 테두리 글로우 배경. 위젯은 계속 움직일 수 없으므로 갱신될 때마다 색상환이 조금씩 돈다.
+        // 테두리: 다가오는 출퇴근의 등급색(자료가 없으면 회색)
+        val focus = focusSlotId(d.slots.map { it.id }, now)?.let { id -> d.slots.firstOrNull { it.id == id } }
+        val border = if (focus?.score == null) Road.Muted else gradeColor(focus.grade)
         val bg = glowPhase?.let { p ->
-            remember(size, p) {
+            remember(size, p, border) {
                 renderGlowBackground((size.width.value * density).toInt().coerceAtLeast(1),
-                    (size.height.value * density).toInt().coerceAtLeast(1), density, p)
+                    (size.height.value * density).toInt().coerceAtLeast(1), density, p, border.toArgb())
             }
         }
         Box(modifier = GlanceModifier.fillMaxSize().cornerRadius(24.dp)) {

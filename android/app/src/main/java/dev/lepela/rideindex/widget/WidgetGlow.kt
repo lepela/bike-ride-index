@@ -4,11 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.SweepGradient
-import dev.lepela.rideindex.ui.ringHues
 import dev.lepela.rideindex.ui.theme.Road
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -28,10 +25,12 @@ fun glowBitmapSize(widthPx: Int, heightPx: Int, maxPx: Int): Pair<Int, Int> {
 private fun hsv(h: Float, alpha: Int = 255) = Color.HSVToColor(alpha, floatArrayOf(h, 0.85f, 1f))
 
 /**
- * 위젯 배경 한 장: 아스팔트 둥근 사각형 + 안쪽으로 번지는 RGB 빛 + 가는 RGB 테두리.
+ * 위젯 배경 한 장: 아스팔트 둥근 사각형 + 아래쪽 RGB 언더글로 + 등급색 테두리와 안쪽 번짐.
  * 위젯 크기(px)를 받아 줄인 크기로 그리고, 위젯에서는 늘려서 깐다(번짐이라 해상도가 낮아도 티가 안 난다).
  */
-fun renderGlowBackground(widthPx: Int, heightPx: Int, density: Float, phase: Float, maxPx: Int = 420): Bitmap {
+fun renderGlowBackground(
+    widthPx: Int, heightPx: Int, density: Float, phase: Float, borderColor: Int, maxPx: Int = 420,
+): Bitmap {
     val (w, h) = glowBitmapSize(widthPx, heightPx, maxPx)
     val s = w.toFloat() / widthPx // 줄인 비율
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -59,11 +58,7 @@ fun renderGlowBackground(widthPx: Int, heightPx: Int, density: Float, phase: Flo
     }
     c.restore()
 
-    val colors = ringHues(phase, 6).map { hsv(it) }.toIntArray()
-    val sweep = SweepGradient(w / 2f, h / 2f, colors, null).apply {
-        // 시작점을 위상만큼 돌려 첫 색이 매번 다른 자리에서 시작하게 한다
-        setLocalMatrix(Matrix().apply { setRotate(phase * 360f, w / 2f, h / 2f) })
-    }
+    // 테두리는 다가오는 출퇴근 등급색 한 가지(무지개 테두리는 위젯 밖에서 보기에 과했다)
 
     // 안쪽 번짐: 굵은 선을 흐리게 그리고 바깥은 잘라 낸다
     c.save()
@@ -71,8 +66,8 @@ fun renderGlowBackground(widthPx: Int, heightPx: Int, density: Float, phase: Flo
     c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 14f * density * s
-        shader = sweep
-        alpha = 120
+        color = borderColor
+        alpha = 110
         maskFilter = BlurMaskFilter(10f * density * s, BlurMaskFilter.Blur.NORMAL)
     })
     c.restore()
@@ -81,7 +76,7 @@ fun renderGlowBackground(widthPx: Int, heightPx: Int, density: Float, phase: Flo
     c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = stroke
-        shader = sweep
+        color = borderColor
     })
     return bmp
 }

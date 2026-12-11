@@ -44,3 +44,7 @@ fun gaugeFraction(score: Int?): Float = (score ?: 0).coerceIn(0, 100) / 100f
 /** 출퇴근 시각이 지났는지(지난 슬롯은 흐리게 그린다). */
 fun isPassed(slotId: String, now: LocalTime): Boolean =
     now.isAfter(if (slotId == "commute_in") LocalTime.of(8, 30) else LocalTime.of(18, 30))
+
+/** 위젯 테두리 색을 고를 슬롯: 지나지 않은 출퇴근이 먼저, 둘 다 지났으면 첫 슬롯(출근). */
+fun focusSlotId(ids: List<String>, now: LocalTime): String? =
+    ids.firstOrNull { !isPassed(it, now) } ?: ids.firstOrNull()

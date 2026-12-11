@@ -66,4 +66,14 @@ class DisplayFormatTest {
         assertEquals(false, isPassed("commute_out", LocalTime.of(14, 0)))
         assertEquals(true, isPassed("commute_out", LocalTime.of(18, 31)))
     }
+
+    /** 위젯 테두리 색을 고를 슬롯: 지나지 않은 출퇴근이 먼저, 둘 다 지났으면 출근. */
+    @Test
+    fun focusSlotIdByTime() {
+        val ids = listOf("commute_in", "commute_out")
+        assertEquals("commute_in", focusSlotId(ids, LocalTime.of(7, 0)))
+        assertEquals("commute_out", focusSlotId(ids, LocalTime.of(14, 0)))
+        assertEquals("commute_in", focusSlotId(ids, LocalTime.of(21, 0)))
+        assertNull(focusSlotId(emptyList(), LocalTime.of(7, 0)))
+    }
 }
