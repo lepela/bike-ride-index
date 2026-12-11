@@ -11,6 +11,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
@@ -105,6 +107,17 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
                 color = Road.Muted, fontSize = 12.sp)
         }
 
+        Section("RGB 조명", "앱 배경에 언더글로 빛을 돌립니다. 휴대폰에서 애니메이션을 끈 경우 멈춘 색으로 보입니다.") {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(if (s?.rgbEnabled != false) "켜짐" else "꺼짐", modifier = Modifier.weight(1f))
+                Switch(
+                    checked = s?.rgbEnabled != false,
+                    onCheckedChange = { on -> scope.launch { store.setRgbEnabled(on) } },
+                    colors = SwitchDefaults.colors(checkedTrackColor = Road.Lane, checkedThumbColor = Road.Asphalt),
+                )
+            }
+        }
+
         Section("홈 화면 위젯", "출근·퇴근 점수를 홈 화면에 둡니다. 탭하면 새로 받습니다.") {
             Button(
                 onClick = { message = if (pinWidget(context)) "추가 확인 창을 열었습니다." else "이 홈 화면은 앱에서 위젯 추가를 지원하지 않습니다. 홈 화면을 길게 눌러 위젯에서 「주행 지수」를 고릅니다." },
@@ -133,7 +146,7 @@ fun SettingsScreen(store: SettingsStore, modifier: Modifier = Modifier) {
 @Composable
 private fun Section(title: String, note: String, content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Road.Surface, RoundedCornerShape(20.dp)).padding(20.dp),
+        Modifier.fillMaxWidth().background(Road.Surface.copy(alpha = 0.86f), RoundedCornerShape(20.dp)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)

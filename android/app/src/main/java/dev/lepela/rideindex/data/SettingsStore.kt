@@ -2,6 +2,7 @@ package dev.lepela.rideindex.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -29,6 +30,7 @@ class SettingsStore(private val context: Context) {
         val LAST_DEVICE = stringPreferencesKey("last_device")
         val CACHED_RULES = stringPreferencesKey("cached_rules")
         val REFRESHED_AT = longPreferencesKey("refreshed_at")
+        val RGB = booleanPreferencesKey("rgb_enabled")
     }
 
     data class Snapshot(
@@ -39,6 +41,7 @@ class SettingsStore(private val context: Context) {
         val lastDevice: Published?,
         val cachedRules: String?,
         val refreshedAt: Long?,
+        val rgbEnabled: Boolean = true,
     )
 
     val snapshots: Flow<Snapshot> = context.dataStore.data.map(::toSnapshot)
@@ -53,6 +56,7 @@ class SettingsStore(private val context: Context) {
         lastDevice = p[K.LAST_DEVICE]?.let { runCatching { parsePublished(it) }.getOrNull() },
         cachedRules = p[K.CACHED_RULES],
         refreshedAt = p[K.REFRESHED_AT],
+        rgbEnabled = p[K.RGB] ?: true,
     )
 
     private fun latLon(lat: Double?, lon: Double?) = if (lat != null && lon != null) LatLon(lat, lon) else null
@@ -68,6 +72,8 @@ class SettingsStore(private val context: Context) {
     suspend fun setLastDevice(p: Published) = context.dataStore.edit { it[K.LAST_DEVICE] = p.toJson() }
 
     suspend fun setCachedRules(json: String) = context.dataStore.edit { it[K.CACHED_RULES] = json }
+
+    suspend fun setRgbEnabled(on: Boolean) = context.dataStore.edit { it[K.RGB] = on }
 
     /** 갱신 작업이 돌 때마다 바꾼다. 위젯이 이 변화를 보고 다시 그려진다. */
     suspend fun touchRefreshedAt(millis: Long) = context.dataStore.edit { it[K.REFRESHED_AT] = millis }
