@@ -1,0 +1,572 @@
+{
+ "generated_at": "2026-12-16T00:34:13+09:00",
+ "run": "am",
+ "source": "claude",
+ "models_used": [
+  "ecmwf_ifs025",
+  "gfs_seamless",
+  "icon_seamless",
+  "jma_seamless",
+  "kma_vilage"
+ ],
+ "slots": [
+  {
+   "id": "commute_in",
+   "date": "2026-12-16",
+   "time": "08:30",
+   "score": 90,
+   "grade": "좋음",
+   "confidence": "보통",
+   "summary": "오전 약한 비 0.5mm/h 안팎, 기온 4°C대, 결빙 없음",
+   "reasons": [
+    "5개 모델 중 4개가 0.2~0.7mm/h의 약한 비를 예상했고 기상청 단기예보는 비 없음",
+    "기온 4.3°C, 체감 1.1°C로 결빙 조건에 해당하지 않음",
+    "최대 순간풍속 7.4m/s"
+   ],
+   "deviation_reason": null,
+   "rule_score": 90,
+   "floor_applied": null,
+   "weather": {
+    "temp_c": 4.3,
+    "apparent_c": 1.1,
+    "precip_mm_h": {
+     "min": 0.0,
+     "max": 0.7
+    },
+    "snow_models": 0,
+    "ice_risk": "없음",
+    "gust_ms": 7.4
+   },
+   "weather_by_model": {
+    "home": {
+     "ecmwf_ifs025": {
+      "hours": [
+       "08:00",
+       "09:00"
+      ],
+      "temp": [
+       5.2,
+       5.3
+      ],
+      "precip": [
+       0.0,
+       0.0
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null
+      ]
+     },
+     "gfs_seamless": {
+      "hours": [
+       "08:00",
+       "09:00"
+      ],
+      "temp": [
+       4.6,
+       4.5
+      ],
+      "precip": [
+       0.0,
+       0.0
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null
+      ]
+     },
+     "icon_seamless": {
+      "hours": [
+       "08:00",
+       "09:00"
+      ],
+      "temp": [
+       5.2,
+       5.3
+      ],
+      "precip": [
+       0.2,
+       0.5
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null
+      ]
+     },
+     "jma_seamless": {
+      "hours": [
+       "08:00",
+       "09:00"
+      ],
+      "temp": [
+       3.6,
+       3.9
+      ],
+      "precip": [
+       0.2,
+       0.4
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null
+      ]
+     },
+     "kma_vilage": {
+      "hours": [
+       "08:00",
+       "09:00"
+      ],
+      "temp": [
+       4.0,
+       5.0
+      ],
+      "precip": [
+       0.0,
+       0.0
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    "work": {
+     "ecmwf_ifs025": {
+      "hours": [
+       "08:00",
+       "09:00",
+       "10:00"
+      ],
+      "temp": [
+       5.0,
+       5.0,
+       5.0
+      ],
+      "precip": [
+       0.03,
+       0.03,
+       0.4
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null,
+       null
+      ]
+     },
+     "gfs_seamless": {
+      "hours": [
+       "08:00",
+       "09:00",
+       "10:00"
+      ],
+      "temp": [
+       4.5,
+       4.3,
+       4.3
+      ],
+      "precip": [
+       0.0,
+       0.1,
+       0.5
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null,
+       null
+      ]
+     },
+     "icon_seamless": {
+      "hours": [
+       "08:00",
+       "09:00",
+       "10:00"
+      ],
+      "temp": [
+       5.6,
+       5.6,
+       5.7
+      ],
+      "precip": [
+       0.2,
+       0.5,
+       0.7
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null,
+       null
+      ]
+     },
+     "jma_seamless": {
+      "hours": [
+       "08:00",
+       "09:00",
+       "10:00"
+      ],
+      "temp": [
+       3.9,
+       4.2,
+       4.7
+      ],
+      "precip": [
+       0.2,
+       0.5,
+       0.4
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null,
+       null
+      ]
+     },
+     "kma_vilage": {
+      "hours": [
+       "08:00",
+       "09:00",
+       "10:00"
+      ],
+      "temp": [
+       4.0,
+       5.0,
+       5.0
+      ],
+      "precip": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "commute_out",
+   "date": "2026-12-16",
+   "time": "18:30",
+   "score": 88,
+   "grade": "좋음",
+   "confidence": "높음",
+   "summary": "저녁 약한 비 0.5~1.1mm/h, 기온 5°C대, 결빙 없음",
+   "reasons": [
+    "5개 모델 모두 0.5~1.1mm/h의 비를 예상",
+    "기온 5.5°C, 체감 3.0°C로 결빙 조건에 해당하지 않음",
+    "직전 24시간 강수량 5.5mm"
+   ],
+   "deviation_reason": null,
+   "rule_score": 90,
+   "floor_applied": null,
+   "weather": {
+    "temp_c": 5.5,
+    "apparent_c": 3.0,
+    "precip_mm_h": {
+     "min": 0.5,
+     "max": 1.1
+    },
+    "snow_models": 0,
+    "ice_risk": "없음",
+    "gust_ms": 3.4
+   },
+   "weather_by_model": {
+    "work": {
+     "ecmwf_ifs025": {
+      "hours": [
+       "18:00",
+       "19:00"
+      ],
+      "temp": [
+       5.5,
+       5.5
+      ],
+      "precip": [
+       0.8,
+       0.73
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null
+      ]
+     },
+     "gfs_seamless": {
+      "hours": [
+       "18:00",
+       "19:00"
+      ],
+      "temp": [
+       5.1,
+       5.2
+      ],
+      "precip": [
+       0.7,
+       0.8
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null
+      ]
+     },
+     "icon_seamless": {
+      "hours": [
+       "18:00",
+       "19:00"
+      ],
+      "temp": [
+       5.9,
+       5.8
+      ],
+      "precip": [
+       0.9,
+       1.0
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null
+      ]
+     },
+     "jma_seamless": {
+      "hours": [
+       "18:00",
+       "19:00"
+      ],
+      "temp": [
+       5.0,
+       4.8
+      ],
+      "precip": [
+       1.1,
+       0.8
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null
+      ]
+     },
+     "kma_vilage": {
+      "hours": [
+       "18:00",
+       "19:00"
+      ],
+      "temp": [
+       6.0,
+       6.0
+      ],
+      "precip": [
+       0.5,
+       0.5
+      ],
+      "snowfall": [
+       0.0,
+       0.0
+      ],
+      "pty": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "home": {
+     "ecmwf_ifs025": {
+      "hours": [
+       "18:00",
+       "19:00",
+       "20:00"
+      ],
+      "temp": [
+       5.5,
+       5.5,
+       5.5
+      ],
+      "precip": [
+       0.73,
+       0.73,
+       0.73
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null,
+       null
+      ]
+     },
+     "gfs_seamless": {
+      "hours": [
+       "18:00",
+       "19:00",
+       "20:00"
+      ],
+      "temp": [
+       5.1,
+       5.2,
+       5.3
+      ],
+      "precip": [
+       0.5,
+       0.7,
+       0.9
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null,
+       null
+      ]
+     },
+     "icon_seamless": {
+      "hours": [
+       "18:00",
+       "19:00",
+       "20:00"
+      ],
+      "temp": [
+       5.8,
+       5.7,
+       5.5
+      ],
+      "precip": [
+       0.5,
+       0.8,
+       0.8
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null,
+       null
+      ]
+     },
+     "jma_seamless": {
+      "hours": [
+       "18:00",
+       "19:00",
+       "20:00"
+      ],
+      "temp": [
+       4.6,
+       4.2,
+       4.2
+      ],
+      "precip": [
+       1.0,
+       0.7,
+       0.7
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       null,
+       null,
+       null
+      ]
+     },
+     "kma_vilage": {
+      "hours": [
+       "18:00",
+       "19:00",
+       "20:00"
+      ],
+      "temp": [
+       6.0,
+       6.0,
+       6.0
+      ],
+      "precip": [
+       0.5,
+       0.5,
+       0.5
+      ],
+      "snowfall": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "pty": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
